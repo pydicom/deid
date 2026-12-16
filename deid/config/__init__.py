@@ -188,8 +188,9 @@ class DeidRecipe:
         if not isinstance(deid, list):
             deid = [deid]
 
+        # The default base is loaded first, so the custom recipes override it
         if base is True:
-            deid.append(default_base)
+            deid = [default_base] + deid
 
         self._files = deid
 
