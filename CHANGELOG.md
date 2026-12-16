@@ -14,6 +14,7 @@ and **Merged pull requests**. Critical items to know are:
 Referenced versions in headers are tagged on Github, in parentheses are for pypi.
 
 ## [vxx](https://github.com/pydicom/deid/tree/master) (master)
+- Load the default base recipe before custom recipes with `base=True`, so custom header actions override it [#320](https://github.com/pydicom/deid/pull/320) (0.4.15)
 - Default new pixel-cleaner output directories to owner-only permissions, with configurable save modes and existing permissions preserved [#304](https://github.com/pydicom/deid/pull/304) (0.4.13)
 - Fix handle colons in private creator names for field expanders [#297](https://github.com/pydicom/deid/pull/297) (0.4.12)
 - Add multi-value timestamp support and improve jitter function [#296](https://github.com/pydicom/deid/pull/296) (0.4.11)
