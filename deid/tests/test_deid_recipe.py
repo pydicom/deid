@@ -161,5 +161,35 @@ class TestDeidRecipe(unittest.TestCase):
             )
 
 
+class TestDefaultBasePrecedence(unittest.TestCase):
+    """With base=True the default recipe is loaded first, so custom rules win (#314)."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.custom = os.path.join(self.tmpdir, "custom.dicom")
+        with open(self.custom, "w", encoding="utf-8") as handle:
+            handle.write("FORMAT dicom\n\n%header\n\nADD IssuerOfPatientID CUSTOM\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmpdir)
+
+    def test_custom_header_actions_override_the_default_base(self):
+        recipe = DeidRecipe(deid=self.custom, base=True)
+
+        self.assertEqual(recipe._files[-1], self.custom)
+        path = os.path.join(self.tmpdir, "test.dcm")
+        dataset = FileDataset(path, {}, file_meta=FileMetaDataset())
+        dataset.PatientName = "Kept"
+        parser = DicomParser(dataset, recipe=recipe)
+        parser.parse()
+        self.assertEqual(parser.dicom.IssuerOfPatientID, "CUSTOM")
+
+    def test_the_callers_list_is_not_changed(self):
+        recipes = [self.custom]
+        DeidRecipe(deid=recipes, base=True)
+
+        self.assertEqual(recipes, [self.custom])
+
+
 if __name__ == "__main__":
     unittest.main()
