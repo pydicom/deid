@@ -33,6 +33,9 @@ def get_files(contenders, check=True, pattern=None, force=False, tempdir=None):
     pattern: A pattern to use with fnmatch. If None, * is used
     force: force reading of the files, if some headers invalid.
            Not recommended, as many non-dicom will come through
+    tempdir: folder to extract zip files to, each one in its own subfolder.
+             If None, the default temporary folder of the system is used. The
+             caller is responsible for removing the extracted files.
 
     """
     if not isinstance(contenders, list):
@@ -49,13 +52,18 @@ def get_files(contenders, check=True, pattern=None, force=False, tempdir=None):
             # The code currently only assumes a single-file per zip.  This could be
             # expanded to allow for multiple test files within an archive.
             if dextension == ".zip":
+                # Each archive gets its own folder, so that we don't find the file
+                # of a previous archive (or any other file in tempdir).
+                if tempdir is not None:
+                    os.makedirs(tempdir, exist_ok=True)
+                extract_dir = tempfile.mkdtemp(dir=tempdir)
                 with zipfile.ZipFile(dicom_file, "r") as compressedFile:
-                    compressedFile.extractall(tempdir)
+                    compressedFile.extractall(extract_dir)
                     try:
                         dicom_file = next(
-                            os.path.join(tempdir, f)
-                            for f in os.listdir(tempdir)
-                            if os.path.isfile(os.path.join(tempdir, f))
+                            os.path.join(extract_dir, f)
+                            for f in os.listdir(extract_dir)
+                            if os.path.isfile(os.path.join(extract_dir, f))
                         )
                     except StopIteration:
                         continue  # ZIP file does not contain any file
