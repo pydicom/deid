@@ -55,6 +55,33 @@ class TestFilterDetect(unittest.TestCase):
         out = client.detect(dicom_file)
         self.assertTrue(out["flagged"])
 
+    def test_filter_tag_number_same_as_keyword(self):
+        """Test that a filter returns the same for a tag number as for the keyword"""
+        from pydicom.dataset import Dataset
+
+        from deid.dicom.filter import apply_filter
+
+        dicom = Dataset()
+        dicom.Modality = "CT"
+        dicom.Rows = 512
+        dicom.ImageType = ["ORIGINAL", "PRIMARY"]
+
+        for keyword, tag, name, value, expected in [
+            ("Modality", "0x00080060", "equals", "CT", True),
+            ("Modality", "0x00080060", "equals", "MR", False),
+            ("Modality", "0x00080060", "notequals", "CT", False),
+            ("Modality", "0x00080060", "notequals", "MR", True),
+            ("Modality", "0x00080060", "contains", "^C", True),
+            ("Modality", "0x00080060", "contains", "Modality", False),
+            ("Modality", "0x00080060", "notcontains", "CS", True),
+            ("Rows", "0x00280010", "equals", "512", True),
+            ("ImageType", "0x00080008", "contains", "PRIMARY", True),
+            ("PatientID", "0x00100020", "equals", "1", False),
+        ]:
+            for field in (keyword, tag):
+                with self.subTest(field=field, name=name, value=value):
+                    self.assertEqual(apply_filter(dicom, field, name, value), expected)
+
     def test_filter_single_rule_innerop_false(self):
         """Test the DicomCleaner.detect to ensure a single rule with an inner operator evaluated to false detects appropriately."""
         from deid.dicom import DicomCleaner

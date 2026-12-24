@@ -59,6 +59,18 @@ def apply_filter(dicom, field, filter_name, value):
     return False
 
 
+def get_field_value(dicom, field):
+    """
+    Get the value of a field.
+
+    For a tag number, Dataset.get returns the data element and not its value.
+    """
+    content = dicom.get(field)
+    if isinstance(content, DataElement):
+        content = content.value
+    return content
+
+
 ################################################################################
 # Equals
 ################################################################################
@@ -69,7 +81,7 @@ def equalsBase(self, field, term, ignore_case=True, not_equals=False):
 
     is_equal = False
 
-    contenders = self.get(field)
+    contenders = get_field_value(self, field)
 
     if not isinstance(contenders, list):
         contenders = [contenders]
@@ -182,7 +194,7 @@ def compareBase(self, field, expression, func, ignore_case=True):
     """
     is_match = False
 
-    contenders = self.get(field)
+    contenders = get_field_value(self, field)
 
     if not isinstance(contenders, list):
         contenders = [contenders]
